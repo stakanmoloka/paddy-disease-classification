@@ -1,0 +1,4 @@
+root: .
+batch_size: 32
+num_workers: 0
+val_fraction: 0.2

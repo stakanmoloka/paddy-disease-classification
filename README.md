@@ -78,7 +78,8 @@ uv run python -m paddy_doctor.train --model efficientnet_b0 --pretrained --epoch
 
 ## Валидация и эксперименты
 
-ждем леру
+Для сравнения моделей на одном сохранённом разбиении используйте отдельную
+команду с Hydra и MLflow. См. [инструкцию по экспериментам](./EXPERIMENTS.md).
 
 ## Production preparation
 

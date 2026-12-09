@@ -49,4 +49,8 @@ htmlcov/
 
 # Run outputs
 /mlruns/
+/mlflow.db
+/mlflow.db-*
+/splits/
+/plots/
 /lightning_logs/

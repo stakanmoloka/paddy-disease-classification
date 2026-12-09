@@ -1,0 +1,21 @@
+defaults:
+  - model: cnn
+  - data: default
+  - trainer: default
+  - _self_
+
+experiment_name: paddy-doctor
+run_name: ${model.name}-seed${seed}
+tracking_uri: sqlite:///mlflow.db
+output_dir: artifacts
+seed: 42
+split_id: seed${seed}_val${data.val_fraction}
+split_file: splits/${split_id}.csv
+plots_dir: plots/${split_id}/${model.name}
+patience: 3
+
+hydra:
+  run:
+    dir: ${output_dir}/hydra/${now:%Y-%m-%d}/${now:%H-%M-%S}
+  sweep:
+    dir: ${output_dir}/hydra/multirun/${now:%Y-%m-%d}/${now:%H-%M-%S}

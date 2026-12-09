@@ -2,6 +2,7 @@
 
 import lightning as L
 import torch
+from sklearn.metrics import f1_score, recall_score
 from torch import nn
 from torchvision.models import EfficientNet_B0_Weights, efficientnet_b0
 
@@ -58,6 +59,8 @@ class PaddyClassifier(L.LightningModule):
             model_name, len(classes), pretrained=initialize_from_weights
         )
         self.loss_fn = nn.CrossEntropyLoss()
+        self._val_predictions: list[torch.Tensor] = []
+        self._val_targets: list[torch.Tensor] = []
 
     def forward(self, images: torch.Tensor) -> torch.Tensor:
         return self.network(images)
@@ -70,15 +73,47 @@ class PaddyClassifier(L.LightningModule):
         )
         return loss
 
+    def on_validation_epoch_start(self) -> None:
+        self._val_predictions.clear()
+        self._val_targets.clear()
+
     def validation_step(self, batch, batch_idx: int) -> None:
         images, labels = batch
         logits = self(images)
         loss = self.loss_fn(logits, labels)
-        accuracy = (logits.argmax(dim=1) == labels).float().mean()
+        predictions = logits.argmax(dim=1)
+        accuracy = (predictions == labels).float().mean()
+        self._val_predictions.append(predictions.detach().cpu())
+        self._val_targets.append(labels.detach().cpu())
         self.log("val_loss", loss, on_step=False, on_epoch=True, batch_size=len(labels))
         self.log(
             "val_acc", accuracy, on_step=False, on_epoch=True, batch_size=len(labels)
         )
+
+    def on_validation_epoch_end(self) -> None:
+        if not self._val_targets:
+            return
+        predictions = torch.cat(self._val_predictions).numpy()
+        targets = torch.cat(self._val_targets).numpy()
+        labels = list(range(len(self.hparams.classes)))
+        self.log(
+            "val_macro_f1",
+            float(
+                f1_score(
+                    targets,
+                    predictions,
+                    labels=labels,
+                    average="macro",
+                    zero_division=0,
+                )
+            ),
+            prog_bar=True,
+        )
+        recalls = recall_score(
+            targets, predictions, labels=labels, average=None, zero_division=0
+        )
+        for label, recall in zip(self.hparams.classes, recalls):
+            self.log(f"val_recall_{label}", float(recall))
 
     def configure_optimizers(self):
         return torch.optim.AdamW(
